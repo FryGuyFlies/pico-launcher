@@ -27,7 +27,10 @@
 #include "NotoSansJP-Medium-10_nft2.h"
 #include "NotoSansJP-Medium-11_nft2.h"
 #include "gui/font/nitroFont2.h"
+#include <nds/arm9/console.h>
+#include "core/StringUtil.h"
 #include "picoLoaderBootstrap.h"
+#include "PicoLoaderProcess.h"
 #include "rtcIpc.h"
 
 ProcessManager gProcessManager;
@@ -214,12 +217,40 @@ int main(int argc, char* argv[])
     // todo: make sure _pico folder exists
     // maybe warn if important files are missing as well?
 
-    nft2_unpack((nft2_header_t*)NotoSansJP_Regular_10_nft2);
-    nft2_unpack((nft2_header_t*)NotoSansJP_Medium_10_nft2);
-    nft2_unpack((nft2_header_t*)NotoSansJP_Medium_11_nft2);
-    nft2_unpack((nft2_header_t*)NotoSansJP_Medium_7_5_nft2);
+    REG_MASTER_BRIGHT = 0;
+    REG_MASTER_BRIGHT_SUB = 0;
+    consoleDemoInit();
+    iprintf("Milestone 1: PicoBoot Cycle\n");
+    iprintf("DLDI init: %s\n", dldiInitSuccessful ? "OK" : "FAIL");
 
-    gProcessManager.Goto<App>();
+    const char* targetRom = "/roms/game0.nds";
+    FILINFO fno;
+    FRESULT frRom = f_stat(targetRom, &fno);
+    FRESULT frPl9 = f_stat("/_pico/picoLoader9.bin", &fno);
+    FRESULT frPl7 = f_stat("/_pico/picoLoader7.bin", &fno);
+    FRESULT frBios = f_stat("/_pico/biosnds7.rom", &fno);
+    iprintf("ROM %s: %d\n", targetRom, frRom);
+    iprintf("picoLoader9.bin: %d\n", frPl9);
+    iprintf("picoLoader7.bin: %d\n", frPl7);
+    iprintf("biosnds7.rom: %d\n", frBios);
+
+    if (frRom != FR_OK || frPl9 != FR_OK || frPl7 != FR_OK)
+    {
+        iprintf("ERROR: Missing required file!\n");
+        while (true) { swiWaitForVBlank(); }
+    }
+
+    iprintf("Launching %s...\n", targetRom);
+    for (int i = 0; i < 30; i++) { swiWaitForVBlank(); }
+
+    auto loadParams = pload_getLoadParams();
+    loadParams->savePath[0] = 0;
+    loadParams->arguments[0] = 0;
+    loadParams->argumentsLength = 0;
+    StringUtil::Copy(loadParams->romPath, targetRom, sizeof(loadParams->romPath));
+    pload_setCheatData(nullptr);
+
+    gProcessManager.Goto<PicoLoaderProcess>();
     gProcessManager.MainLoop();
     return 0;
 }
