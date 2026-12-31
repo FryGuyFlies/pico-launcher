@@ -115,11 +115,11 @@ extern "C" int main(int argc, char* argv[])
     if (frRom != FR_OK || frPl9 != FR_OK || frPl7 != FR_OK)
     {
         printf("ERROR: Missing required file!\n");
-        while (true) { swiDelay(1000000); }
+        while (true) { }
     }
 
     printf("Launching %s...\n", targetRom);
-    swiDelay(15000000);
+    for (volatile int i = 0; i < 5000000; i++) { }
 
     auto loadParams = pload_getLoadParams();
     loadParams->savePath[0] = 0;
