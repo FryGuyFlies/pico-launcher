@@ -118,7 +118,7 @@ extern "C" int main(int argc, char* argv[])
     f_mkdir("/_cycle");
 
     unsigned char state = 0;
-    FIL fp;
+    static FIL fp;
     UINT br = 0;
     UINT bw = 0;
 
