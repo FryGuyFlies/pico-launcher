@@ -98,28 +98,89 @@ extern "C" int main(int argc, char* argv[])
     REG_MASTER_BRIGHT = 0;
     REG_MASTER_BRIGHT_SUB = 0;
     consoleDemoInit();
-    printf("Milestone 1: PicoBoot Cycle\n");
-    printf("DLDI init: %s\n", dldiInitSuccessful ? "OK" : "FAIL");
+    #define DEBUG_CYCLE 1  // Change to 0 once tested for completely silent boots
 
-    const char* targetRom = "/roms/game0.nds";
+#if DEBUG_CYCLE
+    consoleDemoInit();
+    printf("PicoBoot Cycle\n");
+    printf("DLDI init: %s\n", dldiInitSuccessful ? "OK" : "FAIL");
+#endif
+
+    const char* const targets[6] = {
+        "/roms/Sonic_Rush0.nds",   // state 0
+        "/videos/RVidK.nds",       // state 1 -> video 0 (Pika.rvid)
+        "/roms/Sonic_Rush1.nds",   // state 2
+        "/videos/RVidK.nds",       // state 3 -> video 1 (wob.rvid)
+        "/roms/Sonic_Rush2.nds",   // state 4
+        "/videos/RVidK.nds"        // state 5 -> video 2 (SoFast.rvid)
+    };
+
+    f_mkdir("/_cycle");
+
+    unsigned char state = 0;
+    FIL fp;
+    UINT br = 0;
+    UINT bw = 0;
+
+    if (f_open(&fp, "/_cycle/state.bin", FA_READ) == FR_OK)
+    {
+        if (f_read(&fp, &state, 1, &br) != FR_OK || br != 1 || state >= 6)
+            state = 0;
+        f_close(&fp);
+    }
+
+    // Save next state BEFORE launching (since reboot powers off immediately)
+    unsigned char nextState = (unsigned char)((state + 1) % 6);
+    if (f_open(&fp, "/_cycle/state.bin", FA_WRITE | FA_CREATE_ALWAYS) == FR_OK)
+    {
+        f_write(&fp, &nextState, 1, &bw);
+        f_sync(&fp);
+        f_close(&fp);
+    }
+
+    // If this boot is a video step (states 1, 3, 5), record which video (0, 1, 2)
+    if ((state & 1) != 0)
+    {
+        unsigned char videoIdx = (unsigned char)(state / 2);
+        if (f_open(&fp, "/_cycle/video.bin", FA_WRITE | FA_CREATE_ALWAYS) == FR_OK)
+        {
+            f_write(&fp, &videoIdx, 1, &bw);
+            f_sync(&fp);
+            f_close(&fp);
+        }
+#if DEBUG_CYCLE
+        printf("Video index: %d\n", (int)videoIdx);
+#endif
+    }
+
+    const char* targetRom = targets[state];
+
+#if DEBUG_CYCLE
+    printf("State: %d -> Next: %d\n", (int)state, (int)nextState);
+    printf("Target: %s\n", targetRom);
+#endif
+
     FILINFO fno;
     FRESULT frRom = f_stat(targetRom, &fno);
     FRESULT frPl9 = f_stat("/_pico/picoLoader9.bin", &fno);
     FRESULT frPl7 = f_stat("/_pico/picoLoader7.bin", &fno);
-    FRESULT frBios = f_stat("/_pico/biosnds7.rom", &fno);
-    printf("ROM %s: %d\n", targetRom, frRom);
-    printf("picoLoader9.bin: %d\n", frPl9);
-    printf("picoLoader7.bin: %d\n", frPl7);
-    printf("biosnds7.rom: %d\n", frBios);
 
     if (frRom != FR_OK || frPl9 != FR_OK || frPl7 != FR_OK)
     {
-        printf("ERROR: Missing required file!\n");
+#if !DEBUG_CYCLE
+        consoleDemoInit();
+#endif
+        printf("ERROR: Missing file!\n");
+        printf("Target %s: %d\n", targetRom, frRom);
+        printf("picoLoader9.bin: %d\n", frPl9);
+        printf("picoLoader7.bin: %d\n", frPl7);
         while (true) { }
     }
 
-    printf("Launching %s...\n", targetRom);
+#if DEBUG_CYCLE
+    printf("Launching...\n");
     for (volatile int i = 0; i < 5000000; i++) { }
+#endif
 
     auto loadParams = pload_getLoadParams();
     loadParams->savePath[0] = 0;
