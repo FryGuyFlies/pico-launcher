@@ -115,11 +115,11 @@ extern "C" int main(int argc, char* argv[])
     if (frRom != FR_OK || frPl9 != FR_OK || frPl7 != FR_OK)
     {
         printf("ERROR: Missing required file!\n");
-        while (true) { swiWaitForVBlank(); }
+        while (true) { swiDelay(1000000); }
     }
 
     printf("Launching %s...\n", targetRom);
-    for (int i = 0; i < 30; i++) { swiWaitForVBlank(); }
+    swiDelay(15000000);
 
     auto loadParams = pload_getLoadParams();
     loadParams->savePath[0] = 0;
@@ -128,6 +128,7 @@ extern "C" int main(int argc, char* argv[])
     StringUtil::Copy(loadParams->romPath, targetRom, sizeof(loadParams->romPath));
     pload_setCheatData(nullptr);
 
+    printf("Calling PicoLoader...\n");
     PicoLoaderProcess().Run();
     return 0;
 }
