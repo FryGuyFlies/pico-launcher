@@ -97,8 +97,8 @@ extern "C" int main(int argc, char* argv[])
 
     REG_MASTER_BRIGHT = 0;
     REG_MASTER_BRIGHT_SUB = 0;
-    consoleDemoInit();
-    #define DEBUG_CYCLE 1  // Change to 0 once tested for completely silent boots
+    
+    #define DEBUG_CYCLE 0  // Change to 0 once tested for completely silent boots; 1 makes it Active
 
 #if DEBUG_CYCLE
     consoleDemoInit();
@@ -189,7 +189,7 @@ extern "C" int main(int argc, char* argv[])
     StringUtil::Copy(loadParams->romPath, targetRom, sizeof(loadParams->romPath));
     pload_setCheatData(nullptr);
 
-    printf("Calling PicoLoader...\n");
+//    printf("Calling PicoLoader...\n");
     PicoLoaderProcess().Run();
     return 0;
 }
